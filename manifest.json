@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "X Video Downloader",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "One click on any X video saves the best-quality MP4.",
   "minimum_chrome_version": "111",
   "permissions": [
     "downloads",
+    "nativeMessaging",
     "storage"
   ],
   "background": {

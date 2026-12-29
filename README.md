@@ -25,9 +25,22 @@ the files and reload X. The extension notices the new version and restarts itsel
 - Click the extension's icon in the toolbar to choose the folder. The default is
   `Vídeos`, and paths such as `Memes/X` work too.
 
-Brave only lets extensions save inside its download folder. To save somewhere
-else, change **Location** in `brave://settings/downloads`. The popup shows the full
-path of the last saved video, so you can check where files are going.
+## Save to any folder (Mac)
+
+Brave only lets extensions save inside its download folder. The optional helper gets
+around that, and it never opens a Save window:
+
+1. Double-click `helper/install.command` and choose a folder.
+2. Reload X and download a video. If macOS asks whether Brave may access the folder,
+   allow it.
+
+To change the folder later, click the extension's icon and then **Choose folder…**.
+Run the installer again if you move the extension's folder. The helper needs Apple's
+command line tools (`xcode-select --install`). It only downloads from X's video
+server, and only this extension can use it.
+
+Without the helper, change **Location** in `brave://settings/downloads` instead. The
+popup shows the full path of the last saved video, so you can check where files go.
 
 ## How it works
 
@@ -41,6 +54,7 @@ download manager. It uses no third-party service and collects no data.
 | `content.js`, `button.css` | Add the button and handle clicks |
 | `background.js` | Picks the best file and starts the download |
 | `popup.html`, `popup.js` | Folder setting |
+| `helper/` | Optional Mac helper that saves to any folder |
 
 ## Limits
 

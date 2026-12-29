@@ -1,4 +1,19 @@
-// Brave only lets extensions save inside its download folder, so this setting
+// With the Mac helper installed, the popup shows its folder and a normal macOS
+// folder window. The window closes this popup, so background.js does the asking.
+chrome.runtime.sendMessage({ helper: 'status' }).then(({ missing, folder, error }) => {
+  document.getElementById(missing ? 'without-helper' : 'with-helper').hidden = false;
+  document.getElementById('helper-folder').textContent = error ?? shorten(folder ?? 'No folder chosen yet');
+});
+document.getElementById('choose').addEventListener('click', () => {
+  chrome.runtime.sendMessage({ helper: 'choose' });
+  window.close();
+});
+
+function shorten(path) {
+  return path.replace(/^\/Users\/[^/]+/, '~');
+}
+
+// Without it, Brave only lets extensions save inside its download folder, so this
 // is a folder name (or a path like "Memes/X") within it. It saves as you type.
 const input = document.getElementById('folder');
 const status = document.getElementById('status');
@@ -31,7 +46,7 @@ input.addEventListener('input', () => {
 chrome.downloads.search({ state: 'complete', orderBy: ['-startTime'] }).then((items) => {
   const latest = items.find((item) => item.byExtensionId === chrome.runtime.id);
   if (!latest) return;
-  const folder = latest.filename.replace(/\/[^/]+$/, '').replace(/^\/Users\/[^/]+/, '~');
+  const folder = shorten(latest.filename.replace(/\/[^/]+$/, ''));
   const last = document.getElementById('last');
   last.textContent = `Last video went to: ${folder}`;
   last.hidden = false;

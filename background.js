@@ -1,10 +1,34 @@
-// Picks the best file and hands it to Brave's own download manager.
+// Picks the best file and saves it: through the Mac helper if it is installed
+// (any folder, no Save window), otherwise through Brave's download manager.
+
+const HELPER = 'com.xvideodownloader.helper';
 
 function bestMp4(video) {
   return video?.variants
     .filter((v) => v.content_type === 'video/mp4' && v.url.startsWith('https://video.twimg.com/'))
     .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0]?.url;
 }
+
+// --- Mac helper ---
+
+// Resolves to the helper's reply, or to { missing: true } if it isn't installed.
+// An open port also stops Brave from putting this script to sleep mid-download.
+function askHelper(message) {
+  return new Promise((resolve) => {
+    const port = chrome.runtime.connectNative(HELPER);
+    port.onMessage.addListener((reply) => {
+      resolve(reply);
+      port.disconnect();
+    });
+    port.onDisconnect.addListener(() => {
+      const reason = chrome.runtime.lastError?.message ?? 'no reply';
+      resolve(/not found|forbidden/i.test(reason) ? { missing: true } : { error: `Helper problem: ${reason}` });
+    });
+    port.postMessage(message);
+  });
+}
+
+// --- Brave's download manager ---
 
 // A random name such as "Vídeos/7f3a9c02be14.mp4", in the folder set in the popup.
 async function filePath() {
@@ -13,11 +37,7 @@ async function filePath() {
   return `${folder ? `${folder}/` : ''}${name}.mp4`;
 }
 
-async function download({ id, video }, tabId) {
-  if (!video) return { error: 'Could not find this video\'s link. Reload the page and try again.' };
-  const url = bestMp4(video);
-  if (!url) return { error: 'X offers no MP4 for this one (probably a live stream).' };
-
+async function downloadWithBrave(url, id, tabId) {
   const downloadId = await chrome.downloads.download({
     url,
     filename: await filePath(),
@@ -27,7 +47,6 @@ async function download({ id, video }, tabId) {
   await chrome.storage.session.set({ [downloadId]: { id, tabId } });
   const [item] = await chrome.downloads.search({ id: downloadId });
   if (item && item.state !== 'in_progress') await report(downloadId, item.state, item.error);
-  return {};
 }
 
 async function report(downloadId, state, reason) {
@@ -42,7 +61,29 @@ async function report(downloadId, state, reason) {
   } else if (state !== 'complete') {
     error = `Download failed (${reason ?? 'interrupted'})`;
   }
-  chrome.tabs.sendMessage(job.tabId, { id: job.id, error }).catch(() => {});
+  notify(job.tabId, job.id, error);
+}
+
+chrome.downloads.onChanged.addListener(({ id, state, error }) => {
+  if (state && state.current !== 'in_progress') report(id, state.current, error?.current);
+});
+
+// --- Requests from the page and the popup ---
+
+// Tell the page a video finished, so its button shows a tick or an error.
+function notify(tabId, id, error) {
+  chrome.tabs.sendMessage(tabId, { id, error }).catch(() => {});
+}
+
+async function download({ id, video }, tabId) {
+  if (!video) return { error: 'Could not find this video\'s link. Reload the page and try again.' };
+  const url = bestMp4(video);
+  if (!url) return { error: 'X offers no MP4 for this one (probably a live stream).' };
+
+  const reply = await askHelper({ action: 'save', url });
+  if (reply.missing) await downloadWithBrave(url, id, tabId);
+  else notify(tabId, id, reply.error);
+  return {};
 }
 
 // Brave keeps running the old code after the files on disk change. Each time an
@@ -67,12 +108,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ updating });
       if (updating) setTimeout(() => chrome.runtime.reload(), 100);
     });
-    return true;
+  } else if (message.helper) {
+    askHelper({ action: message.helper }).then(sendResponse);
+  } else {
+    download(message, sender.tab.id).then(sendResponse, (e) => sendResponse({ error: e.message }));
   }
-  download(message, sender.tab.id).then(sendResponse, (e) => sendResponse({ error: e.message }));
   return true; // keeps the reply channel open while we work
-});
-
-chrome.downloads.onChanged.addListener(({ id, state, error }) => {
-  if (state && state.current !== 'in_progress') report(id, state.current, error?.current);
 });

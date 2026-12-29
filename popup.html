@@ -12,6 +12,12 @@
   button { width: 100%; margin-top: 10px; padding: 8px 10px; font: inherit; cursor: pointer; }
   p.error { color: light-dark(#b3142b, #ff8a99); }
 </style>
+<section id="with-helper" hidden>
+<strong>Saving videos to</strong>
+<p id="helper-folder"></p>
+<button id="choose" type="button">Choose folder…</button>
+</section>
+<section id="without-helper" hidden>
 <label for="folder">Save videos to</label>
 <input id="folder" autocomplete="off" spellcheck="false" placeholder="Download folder" aria-describedby="status">
 <p id="status" role="status"></p>
@@ -19,5 +25,7 @@
 <hr>
 <p>Does a Save window open every time? Turn off “Ask where to save each file before downloading”.</p>
 <button id="settings" type="button">Open Brave's download settings</button>
+<p>To save anywhere on your Mac, open <b>install.command</b> in the extension's <b>helper</b> folder.</p>
+</section>
 <script src="popup.js"></script>
 </html>
