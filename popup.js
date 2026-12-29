@@ -26,6 +26,17 @@ input.addEventListener('input', () => {
   if (!result.error) chrome.storage.local.set({ folder: result.folder });
 });
 
+// Extensions can't read Brave's download folder setting, but a finished download
+// has its full path. Showing it makes a wrong folder obvious.
+chrome.downloads.search({ state: 'complete', orderBy: ['-startTime'] }).then((items) => {
+  const latest = items.find((item) => item.byExtensionId === chrome.runtime.id);
+  if (!latest) return;
+  const folder = latest.filename.replace(/\/[^/]+$/, '').replace(/^\/Users\/[^/]+/, '~');
+  const last = document.getElementById('last');
+  last.textContent = `Last video went to: ${folder}`;
+  last.hidden = false;
+});
+
 document.getElementById('settings').addEventListener('click', () => {
   chrome.tabs.create({ url: 'brave://settings/downloads' });
 });

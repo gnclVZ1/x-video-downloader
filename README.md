@@ -26,7 +26,8 @@ the files and reload X. The extension notices the new version and restarts itsel
   `Vídeos`, and paths such as `Memes/X` work too.
 
 Brave only lets extensions save inside its download folder. To save somewhere
-else, change the location in `brave://settings/downloads`.
+else, change **Location** in `brave://settings/downloads`. The popup shows the full
+path of the last saved video, so you can check where files are going.
 
 ## How it works
 
