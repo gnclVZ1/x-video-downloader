@@ -8,10 +8,15 @@
   label { display: block; margin-bottom: 6px; font-weight: 600; }
   input { box-sizing: border-box; width: 100%; padding: 8px 10px; font: inherit; }
   p { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+  hr { margin: 14px 0 12px; border: 0; border-top: 1px solid light-dark(#ddd, #444); }
+  button { width: 100%; margin-top: 10px; padding: 8px 10px; font: inherit; cursor: pointer; }
   p.error { color: light-dark(#b3142b, #ff8a99); }
 </style>
 <label for="folder">Save videos to</label>
 <input id="folder" autocomplete="off" spellcheck="false" placeholder="Download folder" aria-describedby="status">
 <p id="status" role="status"></p>
+<hr>
+<p>Does a Save window open every time? Turn off “Ask where to save each file before downloading”.</p>
+<button id="settings" type="button">Open Brave's download settings</button>
 <script src="popup.js"></script>
 </html>

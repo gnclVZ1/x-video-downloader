@@ -1,6 +1,12 @@
 // Adds the button to each video and turns a click into a download request.
 const videos = new Map(); // thumbnail id -> { thumb, variants }
 
+// If a newer version is on disk, the extension restarts itself. This page has only
+// just opened, so refreshing it once to load the new code loses nothing.
+chrome.runtime.sendMessage({ pageOpened: true }).then((reply) => {
+  if (reply?.updating) setTimeout(() => location.reload(), 1000);
+}).catch(() => {});
+
 const ICONS = {
   idle: 'M12 3v11m0 0 4.5-4.5M12 14 7.5 9.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
   busy: 'M12 3a9 9 0 1 0 9 9',

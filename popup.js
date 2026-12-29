@@ -4,12 +4,9 @@ const input = document.getElementById('folder');
 const status = document.getElementById('status');
 
 function parse(text) {
-  let path = text.trim();
-  // Accept a pasted full path when it points inside Downloads.
+  const path = text.trim();
   if (/^[/~]/.test(path)) {
-    const inside = path.match(/^(?:~|\/Users\/[^/]+)\/Downloads(?:\/(.*))?$/);
-    if (!inside) return { error: 'Brave only lets extensions save inside its download folder. To save somewhere else, change the location in brave://settings/downloads.' };
-    path = inside[1] ?? '';
+    return { error: 'Type only the folder name inside Brave\'s download folder. To change that folder itself, use the button below.' };
   }
   const parts = path.split('/').map((part) => part.trim()).filter(Boolean);
   if (parts.some((part) => /^\.|\.$|[<>:"|?*\\~]/.test(part))) {
@@ -20,7 +17,7 @@ function parse(text) {
 
 function show({ folder, error }) {
   status.className = error ? 'error' : '';
-  status.textContent = error ?? `Saves to: ${['Download folder', ...folder.split('/').filter(Boolean)].join(' › ')}`;
+  status.textContent = error ?? `Saves to: ${['Brave\'s download folder', ...folder.split('/').filter(Boolean)].join(' › ')}`;
 }
 
 input.addEventListener('input', () => {
@@ -29,7 +26,11 @@ input.addEventListener('input', () => {
   if (!result.error) chrome.storage.local.set({ folder: result.folder });
 });
 
-chrome.storage.local.get({ folder: 'X Videos' }).then(({ folder }) => {
+document.getElementById('settings').addEventListener('click', () => {
+  chrome.tabs.create({ url: 'brave://settings/downloads' });
+});
+
+chrome.storage.local.get({ folder: 'Vídeos' }).then(({ folder }) => {
   input.value = folder;
   show({ folder });
 });

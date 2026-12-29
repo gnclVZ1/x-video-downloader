@@ -6,9 +6,9 @@ function bestMp4(video) {
     .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0]?.url;
 }
 
-// A random name such as "X Videos/7f3a9c02be14.mp4", in the folder set in the popup.
+// A random name such as "Vídeos/7f3a9c02be14.mp4", in the folder set in the popup.
 async function filePath() {
-  const { folder } = await chrome.storage.local.get({ folder: 'X Videos' });
+  const { folder } = await chrome.storage.local.get({ folder: 'Vídeos' });
   const name = crypto.randomUUID().replaceAll('-', '').slice(0, 12);
   return `${folder ? `${folder}/` : ''}${name}.mp4`;
 }
@@ -35,11 +35,40 @@ async function report(downloadId, state, reason) {
   const job = (await chrome.storage.session.get(key))[key];
   if (!job) return; // some other download, not ours
   await chrome.storage.session.remove(key);
-  const error = state === 'complete' ? undefined : `Download failed (${reason ?? 'interrupted'})`;
+  let error;
+  if (reason === 'USER_CANCELED') {
+    // Usually Brave's own Save window, which extensions are not able to skip.
+    error = 'Cancelled. To save without a window, click the extension icon and open Brave\'s download settings.';
+  } else if (state !== 'complete') {
+    error = `Download failed (${reason ?? 'interrupted'})`;
+  }
   chrome.tabs.sendMessage(job.tabId, { id: job.id, error }).catch(() => {});
 }
 
+// Brave keeps running the old code after the files on disk change. Each time an
+// X page opens, compare versions and restart the extension if there is a new one.
+async function hasNewerVersion() {
+  const res = await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' });
+  const { version } = await res.json();
+  return version !== chrome.runtime.getManifest().version;
+}
+
+// One-time setup: the "ask where to save" switch lives on this page.
+chrome.runtime.onInstalled.addListener(async () => {
+  const { setupShown } = await chrome.storage.local.get('setupShown');
+  if (setupShown) return;
+  await chrome.storage.local.set({ setupShown: true });
+  chrome.tabs.create({ url: 'brave://settings/downloads' });
+});
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.pageOpened) {
+    hasNewerVersion().catch(() => false).then((updating) => {
+      sendResponse({ updating });
+      if (updating) setTimeout(() => chrome.runtime.reload(), 100);
+    });
+    return true;
+  }
   download(message, sender.tab.id).then(sendResponse, (e) => sendResponse({ error: e.message }));
   return true; // keeps the reply channel open while we work
 });

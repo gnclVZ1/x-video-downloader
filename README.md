@@ -8,9 +8,13 @@ One click saves the best-quality MP4, straight from the feed. No need to open th
 1. Download this repository (**Code > Download ZIP**) and unzip it, or clone it.
 2. Open `brave://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the folder that contains `manifest.json`.
-4. Reload any X tabs that were already open.
+4. Brave's download settings open once by themselves. There, turn off **Ask where to save each file before
+   downloading**. Otherwise Brave opens a Save window on every click.
+5. Reload any X tabs that were already open.
 
-Keep the folder where it is: Brave runs the extension from there.
+Keep the folder where it is, and keep Developer mode on: Brave runs the extension from
+there, and disables it otherwise. To update, replace
+the files and reload X. The extension notices the new version and restarts itself.
 
 ## Use
 
@@ -19,7 +23,7 @@ Keep the folder where it is: Brave runs the extension from there.
   over it to see why.
 - Files get a random name, such as `7f3a9c02be14.mp4`.
 - Click the extension's icon in the toolbar to choose the folder. The default is
-  `X Videos`, and paths such as `Memes/X` work too.
+  `Vídeos`, and paths such as `Memes/X` work too.
 
 Brave only lets extensions save inside its download folder. To save somewhere
 else, change the location in `brave://settings/downloads`.
